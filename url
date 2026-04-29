@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda Técnica IPESA</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .controls {
+            padding: 20px;
+            background: #f8f9fa;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+        .status {
+            font-size: 13px;
+            color: #666;
+        }
+        .status.updating {
+            color: #ff9800;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #764ba2;
+        }
+        button:active {
+            transform: scale(0.98);
+        }
+        .iframe-container {
+            width: 100%;
+            height: 800px;
+            border: none;
+        }
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 400px;
+            font-size: 18px;
+            color: #667eea;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📅 Agenda Técnica IPESA</h1>
+            <p>Visualización en tiempo real del panel funcional</p>
+        </div>
+        
+        <div class="controls">
+            <div class="status">
+                <span id="lastUpdate">Cargando...</span>
+            </div>
+            <button onclick="reloadContent()">🔄 Actualizar Ahora</button>
+        </div>
+        
+        <div id="content">
+            <div class="loading">
+                <div class="spinner"></div>
+                <span>Cargando agenda técnica...</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const IPESA_URL = 'https://ipesa.simova.cloud/custom/panel/Funcionario?empresa=4&filial=7&local=7&token=36435c35b941885eac1d747432f179e5334581d50606d041c2fe1752eb3666c3';
+        const contentDiv = document.getElementById('content');
+        const lastUpdateSpan = document.getElementById('lastUpdate');
+
+        function updateTime() {
+            const now = new Date();
+            const time = now.toLocaleString('es-ES');
+            lastUpdateSpan.textContent = `Última actualización: ${time}`;
+        }
+
+        function reloadContent() {
+            lastUpdateSpan.textContent = 'Actualizando...';
+            lastUpdateSpan.parentElement.classList.add('updating');
+            
+            contentDiv.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <span>Cargando agenda técnica...</span>
+                </div>
+            `;
+
+            // Usar un proxy CORS si es necesario
+            const proxyUrl = 'https://cors-anywhere.herokuapp.com/';
+            
+            fetch(proxyUrl + IPESA_URL)
+                .then(response => response.text())
+                .then(html => {
+                    contentDiv.innerHTML = `<iframe srcdoc="${html.replace(/"/g, '&quot;')}"></iframe>`;
+                    updateTime();
+                    lastUpdateSpan.parentElement.classList.remove('updating');
+                })
+                .catch(() => {
+                    // Si falla, usar iframe directo
+                    contentDiv.innerHTML = `<iframe src="${IPESA_URL}"></iframe>`;
+                    updateTime();
+                    lastUpdateSpan.parentElement.classList.remove('updating');
+                });
+        }
+
+        // Cargar contenido al abrir la página
+        reloadContent();
+
+        // Actualizar cada 5 minutos
+        setInterval(reloadContent, 5 * 60 * 1000);
+    </script>
+</body>
+</html>
